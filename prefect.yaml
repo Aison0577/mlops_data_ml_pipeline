@@ -8,7 +8,6 @@ pull:
       id: clone
       repository: https://github.com/Aison0577/mlops_data_ml_pipeline.git
       commit_sha: "{{ $PREFECT_CODE_REVISION }}"
-      branch: master
   - prefect.deployments.steps.set_working_directory:
       directory: "{{ clone.directory }}/src"
 
