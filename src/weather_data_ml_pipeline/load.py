@@ -69,6 +69,7 @@ def open_database(database: str) -> Iterator[tuple[sqlite3.Cursor | psycopg.Curs
         with connection:  # Commits on success, rolls back on any error.
             yield connection.cursor(), "?"
 
+
 def save(database: str, silver: pl.DataFrame) -> int:
     """Upsert Silver, rebuild Gold from all stored Silver, and commit both together.
 

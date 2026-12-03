@@ -4,8 +4,8 @@ import argparse
 from datetime import UTC, date, datetime, timedelta
 
 import polars as pl
-from prefect.blocks.system import Secret
 from prefect import flow, get_run_logger, task
+from prefect.blocks.system import Secret
 
 from weather_data_ml_pipeline import config, extract, load
 from weather_data_ml_pipeline.validate import validate_weather
@@ -13,9 +13,7 @@ from weather_data_ml_pipeline.validate import validate_weather
 
 def is_temporary(task, task_run, state) -> bool:
     """Tell Prefect to retry only errors that might go away on their own."""
-    return isinstance(
-        state.result(raise_on_failure=False), extract.TemporarySourceError
-    )
+    return isinstance(state.result(raise_on_failure=False), extract.TemporarySourceError)
 
 
 @task(retries=3, retry_delay_seconds=[5, 30, 60], retry_condition_fn=is_temporary)
@@ -55,12 +53,8 @@ def weather_pipeline(
     Set database_secret to the name of a Prefect Secret block that holds a PostgreSQL URL.
     """
     # In Prefect Cloud the URL comes from a Secret block. Locally it comes from config (.env).
-    database = (
-        Secret.load(database_secret).get() if database_secret else config.DATABASE
-    )
-    end = end or datetime.now(UTC).date() - timedelta(
-        days=1
-    )  # Today isn't finished yet.
+    database = Secret.load(database_secret).get() if database_secret else config.DATABASE
+    end = end or datetime.now(UTC).date() - timedelta(days=1)  # Today isn't finished yet.
     if start is None:
         latest = load.latest_date(database, location)
         if latest is None:
@@ -81,17 +75,11 @@ def weather_pipeline(
 
 def main() -> None:
     """Command line: run once, backfilXl a range, or serve on a schedule."""
-    parser = argparse.ArgumentParser(
-        description="Load daily weather into the database."
-    )
+    parser = argparse.ArgumentParser(description="Load daily weather into the database.")
     parser.add_argument("--location", default="accra", choices=sorted(config.LOCATIONS))
-    parser.add_argument(
-        "--start", type=date.fromisoformat, help="First day, YYYY-MM-DD"
-    )
+    parser.add_argument("--start", type=date.fromisoformat, help="First day, YYYY-MM-DD")
     parser.add_argument("--end", type=date.fromisoformat, help="Last day, YYYY-MM-DD")
-    parser.add_argument(
-        "--serve", action="store_true", help="Run every day at 06:30 UTC"
-    )
+    parser.add_argument("--serve", action="store_true", help="Run every day at 06:30 UTC")
     args = parser.parse_args()
     if args.serve:
         weather_pipeline.serve(
